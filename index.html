@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Counter DApp</title>
+  <script src="https://cdn.jsdelivr.net/npm/web3/dist/web3.min.js"></script>
+  <style>
+    body { font-family: system-ui, Arial; max-width: 520px; margin: 40px auto; }
+    button { padding: 10px 14px; margin-right: 8px; cursor: pointer; }
+    .row { margin: 14px 0; }
+    code { background:#f6f6f6; padding:2px 6px; border-radius:4px; }
+  </style>
+</head>
+<body>
+  <h2>Counter DApp</h2>
+
+  <div class="row">
+    <strong>Contract:</strong>
+    <code id="addr"></code>
+  </div>
+
+  <div class="row">
+    <strong>Current Value:</strong> <span id="value">-</span>
+  </div>
+
+  <div class="row">
+    <button id="connect">Bağlan</button>
+    <button id="inc">Increment</button>
+    <button id="dec">Decrement</button>
+  </div>
+
+  <div class="row">
+    <strong>Tx Hash:</strong> <span id="tx"></span>
+  </div>
+
+  <script>
+    // ✅ Senin Sepolia contract adresin:
+    const CONTRACT_ADDRESS = "0x8665B35726C93857d52f4f1719Ac264447D3d453";
+
+    // 🔧 Seçenek-1: Remix’ten kopyaladığın ABI JSON’u buraya TAMAMINI yapıştır (başı [ ile başlar, ] ile biter)
+    // const ABI = [ ...SENİN_ABI_JSON’UN... ];
+
+    // 🔧 Seçenek-2: Hızlı test için minimal Counter ABI (increment/decrement/get) – bu da çalışır:
+    const ABI = [
+      {"inputs": [], "name": "decrement", "outputs": [], "stateMutability": "nonpayable", "type": "function"},
+      {"inputs": [], "name": "increment", "outputs": [], "stateMutability": "nonpayable", "type": "function"},
+      {"inputs": [], "name": "get", "outputs": [{"internalType": "uint256","name": "","type": "uint256"}], "stateMutability": "view", "type": "function"}
+    ];
+
+    document.getElementById('addr').textContent = CONTRACT_ADDRESS;
+
+    const web3 = new Web3(window.ethereum);
+    const contract = new web3.eth.Contract(ABI, CONTRACT_ADDRESS);
+
+    const valueEl = document.getElementById('value');
+    const txEl = document.getElementById('tx');
+    const btnConnect = document.getElementById('connect');
+    const btnInc = document.getElementById('inc');
+    const btnDec = document.getElementById('dec');
+
+    async function loadValue() {
+      try {
+        const v = await contract.methods.get().call();
+        valueEl.textContent = v;
+      } catch (e) {
+        valueEl.textContent = 'Hata';
+        console.error(e);
+      }
+    }
+
+    btnConnect.onclick = async () => {
+      await window.ethereum.request({ method: 'eth_requestAccounts' });
+      await loadValue();
+    };
+
+    btnInc.onclick = async () => {
+      const [from] = await window.ethereum.request({ method: 'eth_requestAccounts' });
+      const receipt = await contract.methods.increment().send({ from });
+      txEl.textContent = receipt.transactionHash;
+      await loadValue();
+    };
+
+    btnDec.onclick = async () => {
+      const [from] = await window.ethereum.request({ method: 'eth_requestAccounts' });
+      const receipt = await contract.methods.decrement().send({ from });
+      txEl.textContent = receipt.transactionHash;
+      await loadValue();
+    };
+
+    loadValue();
+  </script>
+</body>
+</html>
